@@ -11,6 +11,8 @@
 - 🔐 **UAC 提权**：启动时检测管理员权限，可一键提权重启
 - ☀ **双主题**：AtlantaFX PrimerDark / PrimerLight 一键切换
 
+> **按需工具**：不驻留后台、无实时监控与定时查杀，仅在手动操作时执行扫描 / 终止 / 清除，用完即关。
+
 ## 技术栈（主方案，`main` 分支）
 
 - Zulu JDK 21 LTS + JavaFX 21 + AtlantaFX
