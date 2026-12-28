@@ -1,9 +1,41 @@
+# ---- Java / Maven ----
 target/
-.idea/
-*.iml
-.vscode/
-*.log
+*.class
+*.jar
+!/.mvn/wrapper/maven-wrapper.jar
+*.war
+*.ear
+*.nar
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.properties
+hs_err_pid*
+replay_pid*
+
+# ---- 运行期产物 ----
 quarantine/
+*.log
+logs/
+
+# ---- 发行包（jpackage 输出） ----
+dist/
 *.msi
 *.exe
-!/.gitignore
+
+# ---- IDE ----
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+nbproject/private/
+nbbuild/
+dist/nbtmp/
+
+# ---- 系统文件 ----
+Thumbs.db
+Desktop.ini
+.DS_Store
