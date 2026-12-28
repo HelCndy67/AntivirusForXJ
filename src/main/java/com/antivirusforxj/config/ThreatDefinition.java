@@ -33,6 +33,7 @@ public class ThreatDefinition {
     private List<String> registryKeys = new ArrayList<>();
     private List<String> fileHashes = new ArrayList<>();
     private List<String> scheduledTasks = new ArrayList<>();
+    private List<String> preventionTips = new ArrayList<>();
 
     private static ThreatDefinition instance;
 
@@ -59,6 +60,7 @@ public class ThreatDefinition {
                 d.registryKeys = strList(t.get("registryKeys"));
                 d.fileHashes = strList(t.get("fileHashes"));
                 d.scheduledTasks = strList(t.get("scheduledTasks"));
+                d.preventionTips = strList(t.get("preventionTips"));
                 log.info("已加载病毒特征「{}」：{} 个进程、{} 个目录",
                         d.name, d.configuredProcesses().size(), d.configuredDirectories().size());
                 return d;
@@ -108,6 +110,19 @@ public class ThreatDefinition {
 
     public List<String> getScheduledTasks() {
         return scheduledTasks;
+    }
+
+    /**
+     * 预防再次感染提示。
+     * <p>
+     * 与其它占位符不同：即使仍是占位文本也会原样展示（提示窗口本身就用于展示占位内容），
+     * 若配置缺失则回退到内置占位文案。
+     */
+    public List<String> getPreventionTips() {
+        if (preventionTips.isEmpty()) {
+            return List.of("【占位】预防提示：请在此处填写预防再次感染 XJ 病毒的措施。");
+        }
+        return preventionTips;
     }
 
     // ------------------------------------------------------------------

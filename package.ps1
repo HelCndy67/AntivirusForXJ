@@ -1,4 +1,4 @@
-# AntivirusForXJ 一键构建绿色版脚本
+﻿# AntivirusForXJ 一键构建绿色版脚本
 # 用法：在仓库根目录执行  powershell -ExecutionPolicy Bypass -File .\package.ps1
 #
 # 依赖：

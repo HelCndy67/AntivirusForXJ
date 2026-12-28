@@ -12,6 +12,7 @@ import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -23,7 +24,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -188,6 +192,7 @@ public class MainController {
     }
 
     private void runCleanDirectories() {
+        showPreventionTips();
         Optional<ButtonType> confirmed = confirm("确认清除目录？",
                 "将删除病毒落盘目录及其中全部文件"
                         + (backupCheckBox.isSelected() ? "（已开启隔离区备份）" : "（未备份，不可恢复）")
@@ -216,6 +221,47 @@ public class MainController {
             cleanButton.setDisable(false);
         });
         startTask(task);
+    }
+
+    /**
+     * 预防再次感染提示窗口（模态）。
+     * <p>
+     * 用户点击「一键清除病毒目录」时弹出，关闭后继续清除流程。
+     * 提示文字来自 threat.yaml 的 preventionTips（当前为占位符 📍）。
+     */
+    private void showPreventionTips() {
+        Stage tipsStage = new Stage();
+        tipsStage.setTitle("预防再次感染提示");
+        tipsStage.initModality(Modality.APPLICATION_MODAL);
+
+        VBox content = new VBox(10);
+        content.getStyleClass().add("card");
+        content.setPadding(new Insets(16));
+
+        Label title = new Label("🛡 清除完成后，请注意以下预防措施");
+        title.getStyleClass().add("card-title");
+        title.setWrapText(true);
+        content.getChildren().add(title);
+
+        List<String> tips = threat.getPreventionTips();
+        for (int i = 0; i < tips.size(); i++) {
+            Label tip = new Label(i + 1 + ". " + tips.get(i));
+            tip.setWrapText(true);
+            content.getChildren().add(tip);
+        }
+
+        Button okButton = new Button("我知道了，继续清除");
+        okButton.getStyleClass().add("big-button");
+        okButton.setOnAction(e -> tipsStage.close());
+        HBox buttonBar = new HBox(okButton);
+        buttonBar.setAlignment(Pos.CENTER_RIGHT);
+        content.getChildren().add(buttonBar);
+
+        Scene scene = new Scene(content, 480, 360);
+        scene.getStylesheets().add(java.util.Objects.requireNonNull(
+                getClass().getResource("/css/app.css"), "缺少 css/app.css").toExternalForm());
+        tipsStage.setScene(scene);
+        tipsStage.showAndWait();
     }
 
     private void toggleTheme() {
