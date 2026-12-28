@@ -3,7 +3,6 @@ package com.antivirusforxj.service;
 import com.sun.jna.Native;
 import com.sun.jna.Pointer;
 import com.sun.jna.WString;
-import com.sun.jna.platform.win32.Advapi32Util;
 import com.sun.jna.win32.StdCallLibrary;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,9 +21,12 @@ public final class ElevationService {
     /** ShellExecuteW 返回值 <= 32 表示失败 */
     private static final int SE_SUCCESS_THRESHOLD = 32;
 
-    /** shell32 最小绑定：仅声明需要的 ShellExecuteW */
+    /** shell32 最小绑定：仅声明需要的方法 */
     public interface Shell32 extends StdCallLibrary {
         Shell32 INSTANCE = Native.load("shell32", Shell32.class);
+
+        /** 返回当前进程是否属于管理员组（微软标记为废弃但仍可用） */
+        boolean IsUserAnAdmin();
 
         Pointer ShellExecuteW(Pointer hwnd, WString verb, WString file,
                               WString parameters, WString directory, int showCmd);
@@ -36,7 +38,7 @@ public final class ElevationService {
     /** 当前进程是否以管理员身份运行 */
     public static boolean isAdministrator() {
         try {
-            return Advapi32Util.isTrueAdmin();
+            return Shell32.INSTANCE.IsUserAnAdmin();
         } catch (Throwable t) {
             log.warn("管理员权限检测失败：{}", t.getMessage());
             return false;

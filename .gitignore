@@ -35,6 +35,10 @@ nbproject/private/
 nbbuild/
 dist/nbtmp/
 
+# ---- 本地构建工具（Maven 副本，settings.xml 除外） ----
+tools/*
+!tools/settings.xml
+
 # ---- 系统文件 ----
 Thumbs.db
 Desktop.ini

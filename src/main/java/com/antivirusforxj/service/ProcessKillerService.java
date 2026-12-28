@@ -11,7 +11,6 @@ import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 进程终止服务。
@@ -91,13 +90,17 @@ public class ProcessKillerService {
         }
         ProcessHandle ph = handle.get();
         ph.destroy();
-        try {
-            if (ph.waitFor(3, TimeUnit.SECONDS)) {
+        // ProcessHandle 没有 waitFor，轮询等待最多 3 秒
+        for (int i = 0; i < 30; i++) {
+            if (!ph.isAlive()) {
                 return true;
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return false;
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
         }
         return !ph.isAlive();
     }

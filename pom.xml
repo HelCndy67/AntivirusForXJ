@@ -26,38 +26,29 @@
 
     <dependencies>
         <!-- UI：JavaFX + AtlantaFX 主题 -->
-        <dependency>
-            <groupId>org.openjfx</groupId>
-            <artifactId>javafx-controls</artifactId>
-            <version>${javafx.version}</version>
-        </dependency>
+        <!-- OpenJFX 主 artifact 是空占位 jar，类文件在平台 classifier（win）中，因此编译期直接用 win 版 -->
         <dependency>
             <groupId>io.github.mkpaz</groupId>
             <artifactId>atlantafx-base</artifactId>
             <version>${atlantafx.version}</version>
         </dependency>
-
-        <!-- Windows 平台本地库（打包 exe 时需要，运行期由 javafx-maven-plugin 也会追加） -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
             <version>${javafx.version}</version>
             <classifier>win</classifier>
-            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-graphics</artifactId>
             <version>${javafx.version}</version>
             <classifier>win</classifier>
-            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-base</artifactId>
             <version>${javafx.version}</version>
             <classifier>win</classifier>
-            <scope>runtime</scope>
         </dependency>
 
         <!-- 提权：JNA 调用 ShellExecuteW / IsUserAnAdmin -->
