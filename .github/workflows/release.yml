@@ -1,0 +1,96 @@
+# 自动发布绿色版 Release
+#
+# 触发方式：
+#   1. 推送 tag：  git tag v0.1.0 && git push origin v0.1.0
+#   2. 手动触发：  Actions 页面 → Release → Run workflow（仅构建验证，不发 Release）
+#
+# 产物：AntivirusForXJ-<版本>-windows-x64.zip（内置 JRE，解压双击即用）
+
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Zulu JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "21"
+          architecture: x64
+
+      - name: 提取版本号
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -match '^v(?<v>.+)$') {
+            "version=$($Matches.v)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } else {
+            "version=0.0.0-dev" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          }
+
+      - name: Maven 构建 fat jar
+        run: mvn -B clean package
+
+      - name: jlink 裁剪最小运行时
+        shell: pwsh
+        run: |
+          $modules = "java.base,java.desktop,java.logging,java.xml,java.sql,java.naming,java.management,jdk.unsupported"
+          & (Join-Path $env:JAVA_HOME "bin\jlink.exe") --add-modules $modules `
+            --strip-debug --no-header-files --no-man-pages --compress=zip-6 `
+            --output target\runtime-image
+          if ($LASTEXITCODE -ne 0) { throw "jlink 失败" }
+
+      - name: jpackage 打包绿色版
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path target\staging -Force | Out-Null
+          $jar = Get-ChildItem target\antivirus-for-xj-*.jar |
+            Where-Object Name -notmatch "original" |
+            Select-Object -First 1
+          if (-not $jar) { throw "未找到 Maven 构建产物 jar" }
+          Copy-Item $jar.FullName target\staging\antivirus-for-xj.jar -Force
+          # 如仓库提供图标 assets/icon.ico，将自动应用
+          $iconArgs = @()
+          if (Test-Path "assets/icon.ico") { $iconArgs = @("--icon", "assets/icon.ico") }
+          & (Join-Path $env:JAVA_HOME "bin\jpackage.exe") --type app-image `
+            --name AntivirusForXJ --app-version "${{ steps.version.outputs.version }}" --vendor AntivirusForXJ `
+            --input target\staging --main-jar antivirus-for-xj.jar `
+            --runtime-image target\runtime-image `
+            --dest dist @iconArgs --java-options "-Dfile.encoding=UTF-8"
+          if ($LASTEXITCODE -ne 0) { throw "jpackage 失败" }
+
+      - name: 校验并压缩
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "dist\AntivirusForXJ\AntivirusForXJ.exe")) { throw "未找到 AntivirusForXJ.exe" }
+          $zip = "AntivirusForXJ-${{ steps.version.outputs.version }}-windows-x64.zip"
+          Compress-Archive -Path dist\AntivirusForXJ -DestinationPath $zip
+          "zip=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: 上传构建产物（手动触发时可在 Actions 页面下载）
+        uses: actions/upload-artifact@v4
+        with:
+          name: AntivirusForXJ-${{ steps.version.outputs.version }}-windows-x64
+          path: dist/AntivirusForXJ/
+
+      - name: 创建 GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: AntivirusForXJ ${{ github.ref_name }}
+          files: ${{ env.zip }}
+          generate_release_notes: true

@@ -37,6 +37,9 @@ mvn javafx:run
 # 构建绿色版 fat jar（target/antivirus-for-xj-0.1.0.jar）
 mvn clean package
 
+# 本地一键打包绿色版（见下文）
+powershell -ExecutionPolicy Bypass -File .\package.ps1
+
 # 打包 MSI 安装包（内置 JRE）
 jpackage --type msi --name AntivirusForXJ ^
   --input target --main-jar antivirus-for-xj-0.1.0.jar ^
@@ -44,6 +47,22 @@ jpackage --type msi --name AntivirusForXJ ^
 ```
 
 > 运行 `mvn` 前，如需使用 Zulu JDK：`set JAVA_HOME=C:\Program Files\Zulu\zulu-21`
+
+### 自动发布 Release
+
+推送到 GitHub 后，发布新版本只需：
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+GitHub Actions（`.github/workflows/release.yml`）会在 Windows Runner 上自动完成：
+Maven 构建 → jlink 裁剪运行时 → jpackage 打包 → 上传
+`AntivirusForXJ-<版本>-windows-x64.zip` 到该 tag 的 GitHub Release（自动生成发布说明）。
+也可在 Actions 页面手动触发（仅构建验证，可在 Artifacts 下载产物，不发 Release）。
+
+### 本地一键打包
 
 ## 项目结构
 
