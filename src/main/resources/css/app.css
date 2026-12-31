@@ -1,36 +1,125 @@
-/* AntivirusForXJ 自定义样式（配合 AtlantaFX 主题使用） */
+/* AntivirusForXJ 自定义样式（配合 AtlantaFX Primer 主题使用）
+   颜色一律引用主题变量（-color-*），保证深色 / 浅色主题下都协调 */
+
 .root {
     -fx-font-family: "Microsoft YaHei UI";
 }
 
+/* ---------- 卡片 ---------- */
 .card {
     -fx-background-color: -color-bg-default;
     -fx-background-radius: 12;
-    -fx-border-radius: 12;
     -fx-border-color: -color-border-default;
     -fx-border-width: 1;
     -fx-border-radius: 12;
     -fx-padding: 16;
-    -fx-effect: null;
 }
 
 .card-title {
-    -fx-font-size: 16px;
+    -fx-font-size: 15px;
     -fx-font-weight: bold;
 }
 
-.big-button {
-    -fx-font-size: 15px;
-    -fx-padding: 12 24 12 24;
-    -fx-background-radius: 10;
+/* ---------- 文本 ---------- */
+.muted {
+    -fx-text-fill: -color-fg-muted;
+    -fx-font-size: 12.5px;
 }
 
+.header-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+/* 状态横幅文字配色（按检测结果分级） */
+.status-icon  { -fx-font-size: 22px; }
+.status-ok    { -fx-text-fill: -color-success-fg; }
+.status-warn  { -fx-text-fill: -color-warning-fg; }
+.status-error { -fx-text-fill: -color-danger-fg; }
+
+/* ---------- 权限徽标（胶囊形） ---------- */
+.badge {
+    -fx-padding: 3 10 3 10;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-border-width: 1;
+    -fx-font-size: 12px;
+}
+.badge-ok {
+    -fx-text-fill: -color-success-fg;
+    -fx-border-color: -color-success-fg;
+    -fx-background-color: derive(-color-success-fg, 92%);
+}
+.badge-warn {
+    -fx-text-fill: -color-warning-fg;
+    -fx-border-color: -color-warning-fg;
+    -fx-background-color: derive(-color-warning-fg, 92%);
+}
+
+/* ---------- 按钮 ---------- */
+.big-button {
+    -fx-font-size: 14px;
+    -fx-padding: 10 22 10 22;
+    -fx-background-radius: 9;
+    -fx-border-radius: 9;
+}
+
+/* 主操作（检测）：主题强调色 */
+.accent-button {
+    -fx-background-color: -color-accent-emphasis;
+    -fx-text-fill: white;
+    -fx-border-color: transparent;
+}
+.accent-button:hover {
+    -fx-background-color: derive(-color-accent-emphasis, 12%);
+}
+.accent-button:pressed {
+    -fx-background-color: derive(-color-accent-emphasis, -12%);
+}
+
+/* 危险操作（终止进程 / 清除目录）：警示红 */
+.danger-button {
+    -fx-background-color: -color-danger-emphasis;
+    -fx-text-fill: white;
+    -fx-border-color: transparent;
+}
+.danger-button:hover {
+    -fx-background-color: derive(-color-danger-emphasis, 12%);
+}
+.danger-button:pressed {
+    -fx-background-color: derive(-color-danger-emphasis, -12%);
+}
+.danger-button:disabled {
+    -fx-opacity: 0.55;
+}
+
+/* 幽灵按钮（主题切换 / 清空日志）：无边框低调样式 */
+.ghost-button {
+    -fx-background-color: transparent;
+    -fx-border-color: -color-border-default;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 4 12 4 12;
+}
+.ghost-button:hover {
+    -fx-background-color: derive(-color-border-default, 75%);
+}
+.ghost-button:pressed {
+    -fx-background-color: derive(-color-border-default, 50%);
+}
+
+/* ---------- 日志终端 ---------- */
 .log-area {
     -fx-font-family: "Consolas", "Courier New", monospace;
     -fx-font-size: 12px;
 }
 
-.header-title {
-    -fx-font-size: 20px;
+/* ---------- 预防提示窗口 ---------- */
+.tips-root {
+    -fx-background-color: -color-bg-default;
+    -fx-background-radius: 12;
+}
+.tips-title {
+    -fx-font-size: 16px;
     -fx-font-weight: bold;
 }

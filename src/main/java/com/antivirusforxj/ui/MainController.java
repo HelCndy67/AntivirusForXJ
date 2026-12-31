@@ -19,7 +19,10 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.Separator;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -47,6 +50,8 @@ public class MainController {
     private final boolean adminMode;
 
     private Label statusLabel;
+    private Label statusIcon;
+    private ProgressIndicator progress;
     private Button scanButton;
     private Button killButton;
     private Button cleanButton;
@@ -61,54 +66,73 @@ public class MainController {
 
     /** 构建主界面根节点 */
     public VBox buildView() {
-        // ---------- 顶部标题栏 ----------
+        // ---------- 顶部标题栏：标题块 | 弹簧 | 权限徽标 + 主题按钮 ----------
         Label title = new Label("🛡 AntivirusForXJ");
         title.getStyleClass().add("header-title");
-        Label subtitle = new Label("XJ 病毒专用清除工具" + (adminMode ? "（管理员）" : "（普通权限）"));
-        Button themeButton = new Button("☀ 切换主题");
+        Label subtitle = new Label("XJ 病毒专用清除工具");
+        subtitle.getStyleClass().add("muted");
+        VBox titleBlock = new VBox(2, title, subtitle);
+
+        Label adminBadge = new Label(adminMode ? "管理员权限" : "普通权限");
+        adminBadge.getStyleClass().addAll("badge", adminMode ? "badge-ok" : "badge-warn");
+        Tooltip.install(adminBadge, new Tooltip(adminMode
+                ? "以管理员身份运行，可以结束系统级进程并删除系统目录"
+                : "普通权限下，结束系统进程或删除系统目录可能失败"));
+
+        Button themeButton = new Button("☀");
+        themeButton.getStyleClass().add("ghost-button");
+        themeButton.setTooltip(new Tooltip("切换深色 / 浅色主题"));
         themeButton.setOnAction(e -> toggleTheme());
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox header = new HBox(12, title, subtitle, spacer, themeButton);
+
+        Region headerSpacer = new Region();
+        HBox.setHgrow(headerSpacer, Priority.ALWAYS);
+        HBox header = new HBox(12, titleBlock, headerSpacer, adminBadge, themeButton);
         header.setAlignment(Pos.CENTER_LEFT);
-        header.setPadding(new Insets(4, 4, 8, 4));
+        header.setPadding(new Insets(4, 4, 4, 4));
 
-        // ---------- 状态卡 ----------
+        // ---------- 状态横幅：图标 + 状态文字（自适应宽度）+ 进度圈 + 检测按钮 ----------
+        statusIcon = new Label("🛡");
+        statusIcon.getStyleClass().add("status-icon");
         statusLabel = new Label(adminMode
-                ? "点击「🔍 开始检测」扫描系统中的 XJ 痕迹"
-                : "⚠ 当前未以管理员身份运行，结束进程 / 删除系统目录可能失败");
+                ? "点击「开始检测」扫描系统中的 XJ 痕迹"
+                : "当前未以管理员身份运行，结束进程 / 删除系统目录可能失败");
         statusLabel.setWrapText(true);
-        scanButton = new Button("🔍 开始检测");
-        scanButton.getStyleClass().add("big-button");
+        HBox.setHgrow(statusLabel, Priority.ALWAYS);
+        progress = new ProgressIndicator();
+        progress.setVisible(false);
+        progress.setPrefSize(20, 20);
+        scanButton = new Button("开始检测");
+        scanButton.getStyleClass().addAll("big-button", "accent-button");
+        scanButton.setTooltip(new Tooltip("扫描病毒进程与病毒目录，只检测不删除"));
         scanButton.setOnAction(e -> runScan());
-        VBox statusCard = card("感染状态",
-                statusLabel,
-                scanButton);
+        HBox statusBanner = new HBox(14, statusIcon, statusLabel, progress, scanButton);
+        statusBanner.setAlignment(Pos.CENTER_LEFT);
+        statusBanner.getStyleClass().addAll("card", "status-banner");
+        statusBanner.setPadding(new Insets(14, 18, 14, 18));
 
-        // ---------- 操作卡片区 ----------
-        killButton = new Button("🛑 一键终止病毒进程");
-        killButton.getStyleClass().add("big-button");
+        // ---------- 操作卡片区：两张等高卡片，按钮全宽沉底 ----------
+        killButton = new Button("🛑 终止病毒进程");
+        killButton.getStyleClass().addAll("big-button", "danger-button");
+        killButton.setTooltip(new Tooltip("按病毒特征结束 XJ 进程，含子进程与守护进程"));
         killButton.setOnAction(e -> runKillProcesses());
-        VBox processCard = card("进程终止",
-                new Label("按病毒特征终止 XJ 进程（含子进程、守护进程）。\n"
-                        + "先尝试温和终止，失败后强杀进程树。"),
+        VBox processCard = actionCard("进程终止", "🛑",
+                "按病毒特征终止 XJ 进程（含子进程、守护进程）。\n先尝试温和终止，失败后强杀进程树。",
                 killButton);
 
         backupCheckBox = new CheckBox("删除前备份到隔离区");
         backupCheckBox.setSelected(true);
-        cleanButton = new Button("🗑 一键清除病毒目录");
-        cleanButton.getStyleClass().add("big-button");
+        cleanButton = new Button("🗑 清除病毒目录");
+        cleanButton.getStyleClass().addAll("big-button", "danger-button");
+        cleanButton.setTooltip(new Tooltip("删除病毒落盘目录及其中全部文件，可先备份到隔离区"));
         cleanButton.setOnAction(e -> runCleanDirectories());
-        VBox dirCard = card("目录清除",
-                new Label("删除病毒落盘的目录与残留文件。\n"
-                        + "删除前解除文件占用，并校验删除结果。"),
-                backupCheckBox,
-                cleanButton);
+        VBox dirCard = actionCard("目录清除", "🗑",
+                "删除病毒落盘的目录与残留文件。\n删除前解除文件占用，并校验删除结果。",
+                backupCheckBox, cleanButton);
 
         HBox actions = new HBox(16, processCard, dirCard);
         actions.setPadding(new Insets(0));
 
-        // ---------- 日志控制台 ----------
+        // ---------- 日志控制台：标题行（含清空按钮）+ 终端 ----------
         logArea = new TextArea();
         logArea.setEditable(false);
         logArea.getStyleClass().add("log-area");
@@ -116,22 +140,41 @@ public class MainController {
         LogHub.addSink(this::appendLog);
         Label logTitle = new Label("日志控制台");
         logTitle.getStyleClass().add("card-title");
-        VBox logCard = new VBox(8, logTitle, logArea);
+        Button clearLogButton = new Button("清空");
+        clearLogButton.getStyleClass().add("ghost-button");
+        clearLogButton.setTooltip(new Tooltip("清空日志显示（不影响日志文件）"));
+        clearLogButton.setOnAction(e -> logArea.clear());
+        Region logSpacer = new Region();
+        HBox.setHgrow(logSpacer, Priority.ALWAYS);
+        HBox logHeader = new HBox(8, logTitle, logSpacer, clearLogButton);
+        logHeader.setAlignment(Pos.CENTER_LEFT);
+        VBox logCard = new VBox(8, logHeader, logArea);
         logCard.getStyleClass().add("card");
         VBox.setVgrow(logCard, Priority.ALWAYS);
 
-        VBox root = new VBox(12, header, statusCard, actions, logCard);
-        root.setPadding(new Insets(12));
+        VBox root = new VBox(14, header, statusBanner, actions, logCard);
+        root.setPadding(new Insets(14));
         return root;
     }
 
-    private VBox card(String title, Node... children) {
-        Label titleLabel = new Label(title);
+    /**
+     * 操作卡片：图标 + 标题、弱化描述文字、中部弹簧把控件压到卡片底部，
+     * 使两卡片的按钮在水平方向上对齐。
+     */
+    private VBox actionCard(String title, String icon, String description, Node... controls) {
+        Label titleLabel = new Label(icon + " " + title);
         titleLabel.getStyleClass().add("card-title");
-        VBox box = new VBox(10, titleLabel);
-        box.getChildren().addAll(children);
+        Label desc = new Label(description);
+        desc.getStyleClass().add("muted");
+        desc.setWrapText(true);
+        VBox box = new VBox(10, titleLabel, desc);
+        Region spring = new Region();
+        VBox.setVgrow(spring, Priority.ALWAYS);
+        box.getChildren().add(spring);
+        for (Node control : controls) {
+            box.getChildren().add(control);
+        }
         box.getStyleClass().add("card");
-        VBox.setVgrow(box, Priority.NEVER);
         return box;
     }
 
@@ -140,24 +183,32 @@ public class MainController {
     // ------------------------------------------------------------------
 
     private void runScan() {
-        scanButton.setDisable(true);
-        statusLabel.setText("正在扫描……");
+        setBusy(true);
+        setStatus("正在扫描……", "info");
         Task<String> task = new Task<>() {
             @Override
             protected String call() {
                 int processes = processService.findThreatProcesses().size();
                 long dirs = directoryService.checkDirectories().stream()
                         .filter(DirectoryCleanerService.DirStatus::exists).count();
-                return "检测完成：发现 %d 个可疑进程，%d 个病毒目录存在。".formatted(processes, dirs);
+                return "%d|%d".formatted(processes, dirs);
             }
         };
         task.setOnSucceeded(e -> {
-            statusLabel.setText(task.getValue());
-            scanButton.setDisable(false);
+            String[] parts = task.getValue().split("\\|");
+            int processes = Integer.parseInt(parts[0]);
+            long dirs = Long.parseLong(parts[1]);
+            if (processes == 0 && dirs == 0) {
+                setStatus("检测完成：未发现 XJ 痕迹，系统看起来是干净的。", "ok");
+            } else {
+                setStatus("检测完成：发现 %d 个可疑进程，%d 个病毒目录存在。"
+                        .formatted(processes, dirs), "warn");
+            }
+            setBusy(false);
         });
         task.setOnFailed(e -> {
-            statusLabel.setText("扫描失败：" + task.getException().getMessage());
-            scanButton.setDisable(false);
+            setStatus("扫描失败：" + task.getException().getMessage(), "error");
+            setBusy(false);
         });
         startTask(task);
     }
@@ -168,7 +219,8 @@ public class MainController {
         if (confirmed.isEmpty()) {
             return;
         }
-        killButton.setDisable(true);
+        setBusy(true);
+        setStatus("正在终止病毒进程……", "info");
         Task<ProcessKillerService.Result> task = new Task<>() {
             @Override
             protected ProcessKillerService.Result call() {
@@ -177,16 +229,20 @@ public class MainController {
         };
         task.setOnSucceeded(e -> {
             ProcessKillerService.Result r = task.getValue();
-            statusLabel.setText("进程终止完成：检测 %d 个，结束 %d 个，残留 %d 个。"
-                    .formatted(r.detected(), r.killed(), r.remaining()));
+            String text = "进程终止完成：检测 %d 个，结束 %d 个，残留 %d 个。"
+                    .formatted(r.detected(), r.killed(), r.remaining());
             if (r.remaining() > 0) {
+                setStatus(text, "warn");
                 warn("仍有 %d 个病毒进程残留，可能存在守护进程互相拉起，请重试或反馈样本。".formatted(r.remaining()));
+            } else {
+                setStatus(text, "ok");
             }
-            killButton.setDisable(false);
+            setBusy(false);
         });
         task.setOnFailed(e -> {
+            setStatus("进程终止失败：" + task.getException().getMessage(), "error");
             error("进程终止失败：" + task.getException().getMessage());
-            killButton.setDisable(false);
+            setBusy(false);
         });
         startTask(task);
     }
@@ -200,7 +256,8 @@ public class MainController {
         if (confirmed.isEmpty()) {
             return;
         }
-        cleanButton.setDisable(true);
+        setBusy(true);
+        setStatus("正在清除病毒目录……", "info");
         Task<DirectoryCleanerService.CleanResult> task = new Task<>() {
             @Override
             protected DirectoryCleanerService.CleanResult call() {
@@ -209,18 +266,43 @@ public class MainController {
         };
         task.setOnSucceeded(e -> {
             DirectoryCleanerService.CleanResult r = task.getValue();
-            statusLabel.setText("目录清除完成：检测 %d 个，删除 %d 个，失败 %d 个。"
-                    .formatted(r.total(), r.deleted(), r.errors().size()));
+            String text = "目录清除完成：检测 %d 个，删除 %d 个，失败 %d 个。"
+                    .formatted(r.total(), r.deleted(), r.errors().size());
+            setStatus(text, r.errors().isEmpty() ? "ok" : "warn");
             if (!r.errors().isEmpty()) {
                 warn("部分目录删除失败，详见日志控制台。");
             }
-            cleanButton.setDisable(false);
+            setBusy(false);
         });
         task.setOnFailed(e -> {
+            setStatus("目录清除失败：" + task.getException().getMessage(), "error");
             error("目录清除失败：" + task.getException().getMessage());
-            cleanButton.setDisable(false);
+            setBusy(false);
         });
         startTask(task);
+    }
+
+    /** 更新状态横幅：文字 + 图标 + 严重级配色（info/ok/warn/error） */
+    private void setStatus(String text, String severity) {
+        statusLabel.setText(text);
+        statusIcon.setText(switch (severity) {
+            case "ok" -> "✅";
+            case "warn" -> "⚠️";
+            case "error" -> "❌";
+            default -> "🛡";
+        });
+        statusLabel.getStyleClass().removeAll("status-ok", "status-warn", "status-error");
+        if (!"info".equals(severity)) {
+            statusLabel.getStyleClass().add("status-" + severity);
+        }
+    }
+
+    /** 忙碌开关：显示进度圈，任务执行期间禁用全部操作按钮，避免并发触发 */
+    private void setBusy(boolean busy) {
+        progress.setVisible(busy);
+        scanButton.setDisable(busy);
+        killButton.setDisable(busy);
+        cleanButton.setDisable(busy);
     }
 
     /**
@@ -233,31 +315,32 @@ public class MainController {
         Stage tipsStage = new Stage();
         tipsStage.setTitle("预防再次感染提示");
         tipsStage.initModality(Modality.APPLICATION_MODAL);
-
-        VBox content = new VBox(10);
-        content.getStyleClass().add("card");
-        content.setPadding(new Insets(16));
+        tipsStage.setResizable(false);
 
         Label title = new Label("🛡 清除完成后，请注意以下预防措施");
-        title.getStyleClass().add("card-title");
+        title.getStyleClass().add("tips-title");
         title.setWrapText(true);
-        content.getChildren().add(title);
 
+        VBox tipList = new VBox(10);
         List<String> tips = threat.getPreventionTips();
         for (int i = 0; i < tips.size(); i++) {
-            Label tip = new Label(i + 1 + ". " + tips.get(i));
+            Label tip = new Label(i + 1 + ".  " + tips.get(i));
             tip.setWrapText(true);
-            content.getChildren().add(tip);
+            tip.getStyleClass().add("tips-item");
+            tip.setMinHeight(Region.USE_PREF_SIZE);
+            tipList.getChildren().add(tip);
         }
 
         Button okButton = new Button("我知道了，继续清除");
-        okButton.getStyleClass().add("big-button");
+        okButton.getStyleClass().addAll("big-button", "accent-button");
         okButton.setOnAction(e -> tipsStage.close());
-        HBox buttonBar = new HBox(okButton);
-        buttonBar.setAlignment(Pos.CENTER_RIGHT);
-        content.getChildren().add(buttonBar);
 
-        Scene scene = new Scene(content, 480, 360);
+        VBox content = new VBox(14, title, new Separator(), tipList,
+                new Separator(), okButton);
+        content.getStyleClass().add("tips-root");
+        content.setPadding(new Insets(20));
+
+        Scene scene = new Scene(content, 520, 380);
         scene.getStylesheets().add(java.util.Objects.requireNonNull(
                 getClass().getResource("/css/app.css"), "缺少 css/app.css").toExternalForm());
         tipsStage.setScene(scene);
