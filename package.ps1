@@ -35,11 +35,13 @@ Write-Host "==> [3/3] jpackage 打包绿色版"
 New-Item -ItemType Directory -Path "$root\target\staging" -Force | Out-Null
 Copy-Item "$root\target\antivirus-for-xj-0.1.0.jar" "$root\target\staging\antivirus-for-xj.jar" -Force
 if (Test-Path "$root\dist\AntivirusForXJ") { Remove-Item -Recurse -Force "$root\dist\AntivirusForXJ" }
+$iconArgs = @()
+if (Test-Path "$root\assets\icon.ico") { $iconArgs = @("--icon", "$root\assets\icon.ico") }
 & "$JdkHome\bin\jpackage.exe" --type app-image --name AntivirusForXJ `
     --app-version 0.1.0 --vendor AntivirusForXJ `
     --input "$root\target\staging" --main-jar antivirus-for-xj.jar `
     --runtime-image "$root\target\runtime-image" `
-    --dest "$root\dist" --java-options "-Dfile.encoding=UTF-8"
+    --dest "$root\dist" @iconArgs --java-options "-Dfile.encoding=UTF-8"
 if ($LASTEXITCODE -ne 0) { throw "jpackage 失败" }
 
 $size = (Get-ChildItem "$root\dist\AntivirusForXJ" -Recurse -File |
